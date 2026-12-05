@@ -215,6 +215,24 @@ const p2=n=>String(n).padStart(2,'0');
 
 const MORADORES=['Eduardo','Guilherme','Matheus','Ricardo','Letícia','Evani'];
 function chaveNome(n){return String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase()}
+const OCULTOS_SELETOR=['eduardo','evani'];
+function pesoDados(i){
+  let n=0;
+  Object.values(S.valoresMes).forEach(m=>{if(m&&m[i]&&(typeof m[i].agua==='number'||typeof m[i].luz==='number'))n++});
+  Object.keys(S.pagos).forEach(k=>{if(k.split('|')[1]===String(i))n++});
+  return n;
+}
+// Posições que aparecem no seletor "Qual é o seu nome?": sem os ocultos e sem nomes repetidos.
+function indicesSeletor(){
+  const melhor={};
+  S.familias.forEach((f,i)=>{
+    const k=chaveNome(f.nome);
+    if(!k||OCULTOS_SELETOR.indexOf(k)>=0)return;
+    if(!(k in melhor)||pesoDados(i)>pesoDados(melhor[k]))melhor[k]=i;
+  });
+  return Object.values(melhor).sort((a,b)=>ordemNome(S.familias[a].nome)-ordemNome(S.familias[b].nome)||a-b);
+}
+function rotuloNome(n){return MORADORES.find(m=>chaveNome(m)===chaveNome(n))||n}
 function ordemNome(n){const k=MORADORES.findIndex(m=>chaveNome(m)===chaveNome(n));return k<0?99:k}
 const padrao=()=>({valores:{agua:50,luz:80},familias:MORADORES.map((n,i)=>({nome:n,casa:'Casa '+(i+1)})),pagos:{},fundos:[],valoresMes:{},moradoresV2:true});
 function normalizar(d){
@@ -334,8 +352,7 @@ function montarSelects(){
   const vh=$('#hMes').value||'todos',vp=$('#pFam').value;
   $('#mes').innerHTML=opMes;
   $('#hMes').innerHTML='<option value="todos">Todos os meses</option>'+opMes;
-  const ordem=S.familias.map((f,i)=>i).sort((a,b)=>ordemNome(S.familias[a].nome)-ordemNome(S.familias[b].nome)||a-b);
-  $('#minhaFam').innerHTML='<option value="">— Escolha seu nome —</option>'+ordem.map(i=>`<option value="${i}">${esc(S.familias[i].nome)}</option>`).join('');
+  $('#minhaFam').innerHTML='<option value="">— Escolha seu nome —</option>'+indicesSeletor().map(i=>`<option value="${i}">${esc(rotuloNome(S.familias[i].nome))}</option>`).join('');
   try{$('#minhaFam').value=localStorage.getItem('quintal:minhaFam')||''}catch(e){}
   $('#pFam').innerHTML=S.familias.map((f,i)=>`<option value="${i}">${esc(f.nome)} (${esc(f.casa)})</option>`).join('');
   if(vp)$('#pFam').value=vp;
